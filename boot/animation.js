@@ -26,12 +26,12 @@ export function createBootAnimation({ root, config, probe = probeSource, now = (
   if (!root) throw new Error("开机动画需要一个容器");
 
   const listeners = new Map();
-    let generation = 0;
-    let abort = null;
-    let phase = "idle";
-    let reduced = false;
-    let frame = 0;
-    let currentVideo = null;
+  let generation = 0;
+  let abort = null;
+  let phase = "idle";
+  let reduced = false;
+  let frame = 0;
+  let currentVideo = null;
 
   root.classList.add("boot");
   root.setAttribute("role", "status");
@@ -128,7 +128,7 @@ export function createBootAnimation({ root, config, probe = probeSource, now = (
           video = null;
           currentVideo = null;
           frameEl.hidden = true;
-          root.classList.remove("boot--video");
+          root.classList.remove("boot--video", "boot--film");
           const replacement = buildPlan({ intro: false, video: null, reducedMotion: reduced }).filter((item) => item.id === "signal");
           plan = plan.slice(0, index).concat(replacement, plan.slice(index + 1));
           index -= 1;
@@ -224,6 +224,7 @@ export function createBootAnimation({ root, config, probe = probeSource, now = (
         signal.removeEventListener("abort", onAbort);
         videoEl.removeEventListener("ended", onEnded);
         videoEl.removeEventListener("error", onError);
+        videoEl.pause();
         gestureEl.hidden = true;
         resolve(reason);
       };
@@ -237,27 +238,43 @@ export function createBootAnimation({ root, config, probe = probeSource, now = (
           if (settled || stale(gen)) return finish("skip");
           videoEl.addEventListener("ended", onEnded);
           videoEl.addEventListener("error", onError);
-          capTimer = window.setTimeout(() => finish("done"), step.cap);
+          let awaitingGesture = false;
+          const startCap = () => {
+            clearTimeout(capTimer);
+            capTimer = window.setTimeout(() => finish("done"), step.cap);
+          };
           const tick = () => {
             if (settled) return;
             const duration = videoEl.duration;
             const ratio = Number.isFinite(duration) && duration > 0 ? videoEl.currentTime / duration : 0;
             setTrack(trackProgress(plan, "video", ratio, ratio));
-            setLabel(textFor("video", ratio, videoEl.currentTime));
+            if (!awaitingGesture) setLabel(textFor("video", ratio, videoEl.currentTime));
             frame = requestAnimationFrame(tick);
           };
           frame = requestAnimationFrame(tick);
           const played = videoEl.play();
           if (played?.then) {
-          played.catch(() => {
-            if (settled) return;
-            waitForGesture(signal).then((action) => {
-              if (action !== "play" || settled) return;
-              videoEl.play().then(() => {
-                gestureEl.hidden = true;
-              }).catch(() => finish("error"));
-            });
-          });
+            played
+              .then(() => {
+                if (!settled) startCap();
+              })
+              .catch(() => {
+                if (settled) return;
+                awaitingGesture = true;
+                waitForGesture(signal).then((action) => {
+                  awaitingGesture = false;
+                  if (action !== "play" || settled) return;
+                  videoEl
+                    .play()
+                    .then(() => {
+                      gestureEl.hidden = true;
+                      if (!settled) startCap();
+                    })
+                    .catch(() => finish("error"));
+                });
+              });
+          } else {
+            startCap();
           }
         })
         .catch((error) => {
