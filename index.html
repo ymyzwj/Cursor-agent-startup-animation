@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Grok 开场</title>
+  <style>
+    :root {
+      --ink: #f4efe6;
+      --sans: Inter, "Source Sans 3", "WenQuanYi Micro Hei", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #000;
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .stage {
+      position: relative;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: #000;
+    }
+
+    /* 镜头：一开始贴在脸上，十秒内退到全景 */
+    .plate {
+      position: absolute;
+      inset: 0;
+      transform-origin: 50% 28%;
+      transform: scale(1.46);
+      filter: brightness(0.82);
+    }
+
+    .plate img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .glow, .beam {
+      position: absolute;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      opacity: 0;
+    }
+
+    .glow {
+      width: 22vw;
+      height: 34vh;
+      border-radius: 50%;
+      filter: blur(6px);
+    }
+
+    .glow-l {
+      left: 2%;
+      top: 16%;
+      background: radial-gradient(circle, rgba(176, 112, 255, 0.55), transparent 68%);
+      animation: flicker 2.7s ease-in-out infinite;
+    }
+
+    .glow-r {
+      right: 3%;
+      top: 14%;
+      background: radial-gradient(circle, rgba(154, 96, 240, 0.5), transparent 70%);
+      animation: flicker 3.3s ease-in-out infinite reverse;
+    }
+
+    .glow-l2 {
+      left: 14%;
+      top: 38%;
+      width: 14vw;
+      height: 22vh;
+      background: radial-gradient(circle, rgba(210, 170, 255, 0.28), transparent 70%);
+      animation: flicker 2.1s ease-in-out infinite 0.4s;
+    }
+
+    .glow-r2 {
+      right: 16%;
+      top: 40%;
+      width: 14vw;
+      height: 22vh;
+      background: radial-gradient(circle, rgba(196, 150, 255, 0.26), transparent 70%);
+      animation: flicker 2.5s ease-in-out infinite 0.8s;
+    }
+
+    .beam {
+      left: 45%;
+      top: 16%;
+      width: 12%;
+      height: 34%;
+      background: linear-gradient(to bottom, rgba(190, 170, 255, 0.2), transparent 78%);
+      filter: blur(22px);
+    }
+
+    .lit .glow-l, .lit .glow-r { opacity: 0.8; }
+    .lit .glow-l2, .lit .glow-r2 { opacity: 0.65; }
+    .lit .beam { opacity: 0.55; }
+
+    @keyframes flicker {
+      0%, 100% { filter: blur(6px) brightness(0.85); }
+      20% { filter: blur(6px) brightness(1.25); }
+      37% { filter: blur(7px) brightness(0.7); }
+      55% { filter: blur(5px) brightness(1.35); }
+      78% { filter: blur(6px) brightness(0.95); }
+    }
+
+    .fx {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .bat {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 46px;
+      z-index: 3;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .bat svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      transform-origin: 50% 60%;
+      animation: flap 0.26s ease-in-out infinite;
+    }
+
+    .bat.small { width: 28px; }
+    .bat.small svg { animation-duration: 0.22s; }
+
+    @keyframes flap {
+      0%, 100% { transform: scaleY(1); }
+      50% { transform: scaleY(0.45); }
+    }
+
+    .vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% 30%, transparent 20%, rgba(0, 0, 0, 0.28) 68%, rgba(0, 0, 0, 0.62) 100%);
+      opacity: 1;
+    }
+
+    .iris {
+      position: absolute;
+      inset: -25%;
+      z-index: 5;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 40%, transparent 18%, #000 46%);
+      transform: scale(0.38);
+      opacity: 1;
+    }
+
+    .flash {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      background: rgba(226, 206, 255, 0.9);
+      mix-blend-mode: screen;
+      opacity: 0;
+    }
+
+    .noise {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 7;
+      opacity: 0.045;
+      mix-blend-mode: overlay;
+      pointer-events: none;
+    }
+
+    .lockup {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 18px;
+      z-index: 7;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+    }
+
+    .lockup.show {
+      opacity: 1;
+      transform: none;
+      transition: opacity 1s ease, transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .hairline {
+      width: 28px;
+      height: 1px;
+      background: rgba(244, 228, 196, 0.9);
+      transform: scaleX(0);
+    }
+
+    .lockup.show .hairline {
+      transform: scaleX(1);
+      transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.12s;
+    }
+
+    .name {
+      margin: 0;
+      padding-left: 0.22em;
+      font-family: "Liberation Serif", "DejaVu Serif", Palatino, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(32px, 4.2vw, 46px);
+      letter-spacing: 0.22em;
+      line-height: 1;
+      color: #f7f1e6;
+    }
+
+    .replay {
+      position: absolute;
+      right: 28px;
+      bottom: 20px;
+      z-index: 8;
+      padding: 8px 18px;
+      border: 1px solid rgba(244, 239, 230, 0.35);
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease, border-color 0.2s ease;
+    }
+
+    .is-done .replay {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .replay:hover,
+    .replay:focus-visible {
+      border-color: var(--ink);
+      outline: none;
+    }
+
+    .clean .replay { display: none; }
+
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    @media (max-aspect-ratio: 1 / 1) {
+      .plate img { object-fit: contain; }
+    }
+
+    @media (max-width: 640px) {
+      .replay { top: 16px; right: 16px; bottom: auto; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .plate { transform: none; filter: none; }
+      .iris, .flash, .fx, .bat { display: none; }
+      .glow, .beam { opacity: 0.5; }
+      .lockup, .lockup .hairline { opacity: 1; transform: none; }
+      .replay { opacity: 1; pointer-events: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="plate" id="plate">
+      <img src="assets/scene.jpg" width="1280" height="720" alt="坐在哥特教堂王座上的 Grok">
+      <div class="glow glow-l"></div>
+      <div class="glow glow-r"></div>
+      <div class="glow glow-l2"></div>
+      <div class="glow glow-r2"></div>
+      <div class="beam" id="beam"></div>
+    </div>
+    <canvas class="fx" id="fx" aria-hidden="true"></canvas>
+    <div class="bat" id="bat-a" aria-hidden="true">
+      <svg viewBox="0 0 64 24"><path fill="#120816" d="M2 14 C8 14 10 4 16 8 C20 2 24 2 28 8 C30 4 32 7 32 11 C32 7 34 4 36 8 C40 2 44 2 48 8 C54 4 56 14 62 14 C54 16 48 13 40 16 C36 20 32 16 32 13 C32 16 28 20 24 16 C16 13 10 16 2 14Z"/></svg>
+    </div>
+    <div class="bat small" id="bat-b" aria-hidden="true">
+      <svg viewBox="0 0 64 24"><path fill="#120816" d="M2 14 C8 14 10 4 16 8 C20 2 24 2 28 8 C30 4 32 7 32 11 C32 7 34 4 36 8 C40 2 44 2 48 8 C54 4 56 14 62 14 C54 16 48 13 40 16 C36 20 32 16 32 13 C32 16 28 20 24 16 C16 13 10 16 2 14Z"/></svg>
+    </div>
+    <div class="vignette" id="vignette" aria-hidden="true"></div>
+    <div class="iris" id="iris" aria-hidden="true"></div>
+    <div class="flash" id="flash" aria-hidden="true"></div>
+    <svg class="noise" aria-hidden="true">
+      <filter id="grain"><feTurbulence id="turb" type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch" seed="3"/></filter>
+      <rect width="100%" height="100%" filter="url(#grain)"/>
+    </svg>
+    <div class="lockup" id="lockup">
+      <span class="hairline" aria-hidden="true"></span>
+      <p class="name">Grok</p>
+    </div>
+    <button class="replay" id="replay" type="button">重播</button>
+    <p class="sr" id="live" aria-live="polite"></p>
+  </div>
+  <noscript>请启用 JavaScript 以播放开场。</noscript>
+  <script>
+    /**
+     * 角色是 Grok。时长对齐约 10 秒的视频。
+     * 镜头从面部近景拉开到整张王座，名字落在末尾。
+     * ?clean=1 隐藏重播；?at=open|mid|end 停在某一格，方便对画面。
+     */
+    const DURATION = 10000;
+    const TITLE_AT = 7200;
+    const root = document.documentElement;
+    const plate = document.getElementById("plate");
+    const iris = document.getElementById("iris");
+    const flash = document.getElementById("flash");
+    const vignette = document.getElementById("vignette");
+    const fx = document.getElementById("fx");
+    const replay = document.getElementById("replay");
+    const lockup = document.getElementById("lockup");
+    const live = document.getElementById("live");
+    const turb = document.getElementById("turb");
+    const bats = [
+      { el: document.getElementById("bat-a"), at: 2600, ms: 4200, y: 16 },
+      { el: document.getElementById("bat-b"), at: 6400, ms: 3000, y: 22 }
+    ];
+
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const params = new URLSearchParams(location.search);
+    if (params.get("clean") === "1") root.classList.add("clean");
+
+    const ctx = fx.getContext("2d");
+    const motes = Array.from({ length: 72 }, function () {
+      return {
+        x: Math.random(),
+        y: Math.random(),
+        r: Math.random() * 1.7 + 0.25,
+        vy: -(0.00005 + Math.random() * 0.00018),
+        vx: (Math.random() - 0.5) * 0.00004,
+        a: 0.15 + Math.random() * 0.45,
+        gold: Math.random() > 0.72,
+        phase: Math.random() * Math.PI * 2
+      };
+    });
+
+    let timers = [];
+    let anims = [];
+    let rafId = 0;
+    let grainId = 0;
+    let state = "idle";
+    let last = 0;
+
+    function later(fn, ms) {
+      timers.push(setTimeout(fn, ms));
+    }
+
+    function track(anim) {
+      anims.push(anim);
+      return anim;
+    }
+
+    function clearTimers() {
+      timers.forEach(clearTimeout);
+      timers = [];
+    }
+
+    function cancelAnims() {
+      anims.forEach(function (anim) { anim.cancel(); });
+      anims = [];
+    }
+
+    function resize() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = fx.clientWidth;
+      const h = fx.clientHeight;
+      fx.width = Math.max(1, Math.floor(w * dpr));
+      fx.height = Math.max(1, Math.floor(h * dpr));
+    }
+
+    function draw(now) {
+      const dt = last ? Math.min(34, now - last) : 16;
+      last = now;
+      const w = fx.width;
+      const h = fx.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = "lighter";
+      motes.forEach(function (m) {
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        if (m.y < -0.03) m.y = 1.03;
+        if (m.x < -0.03) m.x = 1.03;
+        if (m.x > 1.03) m.x = -0.03;
+        const tw = 0.45 + 0.55 * Math.sin(now * 0.003 + m.phase);
+        ctx.beginPath();
+        ctx.fillStyle = m.gold
+          ? "rgba(255, 214, 170, " + (m.a * tw) + ")"
+          : "rgba(196, 156, 255, " + (m.a * tw) + ")";
+        ctx.arc(m.x * w, m.y * h, m.r * (w / 1280), 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    function loop(now) {
+      draw(now);
+      if (state !== "idle") rafId = requestAnimationFrame(loop);
+    }
+
+    function startAir() {
+      if (rafId) cancelAnimationFrame(rafId);
+      last = 0;
+      rafId = requestAnimationFrame(loop);
+    }
+
+    function stopAir() {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = 0;
+      ctx.clearRect(0, 0, fx.width, fx.height);
+    }
+
+    function startGrain() {
+      clearInterval(grainId);
+      if (reduce) return;
+      grainId = setInterval(function () {
+        turb.setAttribute("seed", String((Number(turb.getAttribute("seed")) + 3) % 80));
+      }, 140);
+    }
+
+    function launchBat(bat) {
+      later(function () {
+        track(bat.el.animate([
+          { transform: "translate(-14vw, " + bat.y + "vh) scale(0.8)", opacity: 0 },
+          { transform: "translate(18vw, " + (bat.y - 3) + "vh) scale(0.85)", opacity: 0.72, offset: 0.18 },
+          { transform: "translate(62vw, " + (bat.y + 2) + "vh) scale(0.7)", opacity: 0.5, offset: 0.68 },
+          { transform: "translate(114vw, " + (bat.y - 1) + "vh) scale(0.75)", opacity: 0 }
+        ], { duration: bat.ms, easing: "linear", fill: "forwards" }));
+      }, bat.at);
+    }
+
+    function pulse(at) {
+      later(function () {
+        track(flash.animate([
+          { opacity: 0 },
+          { opacity: 0.09, offset: 0.25 },
+          { opacity: 0 }
+        ], { duration: 460, easing: "ease-out", fill: "forwards" }));
+      }, at);
+    }
+
+    function reset() {
+      cancelAnims();
+      clearTimers();
+      plate.classList.remove("lit");
+      root.classList.remove("is-done");
+      lockup.style.transition = "none";
+      lockup.classList.remove("show");
+      void lockup.offsetWidth;
+      lockup.style.transition = "";
+      replay.setAttribute("aria-hidden", "true");
+      bats.forEach(function (bat) {
+        bat.el.style.opacity = "0";
+        bat.el.style.transform = "none";
+      });
+    }
+
+    function showEnd() {
+      reset();
+      stopAir();
+      plate.style.transform = "scale(1)";
+      plate.style.filter = "none";
+      iris.style.opacity = "0";
+      plate.classList.add("lit");
+      lockup.style.transition = "none";
+      replay.style.transition = "none";
+      lockup.classList.add("show");
+      root.classList.add("is-done");
+      void lockup.offsetWidth;
+      lockup.style.transition = "";
+      replay.style.transition = "";
+      replay.setAttribute("aria-hidden", "false");
+      live.textContent = "Grok 已登场";
+      state = "done";
+    }
+
+    function showOpen() {
+      reset();
+      plate.style.transform = "scale(1.46)";
+      plate.style.filter = "brightness(0.9)";
+      iris.style.opacity = "1";
+      iris.style.transform = "scale(0.72)";
+      state = "done";
+    }
+
+    function showMid() {
+      reset();
+      plate.style.transform = "scale(1.2)";
+      plate.style.filter = "none";
+      iris.style.opacity = "0";
+      plate.classList.add("lit");
+      startAir();
+      state = "done";
+    }
+
+    function play() {
+      if (reduce) {
+        showEnd();
+        return;
+      }
+      reset();
+      plate.style.transform = "";
+      plate.style.filter = "";
+      iris.style.opacity = "";
+      iris.style.transform = "";
+      state = "playing";
+      live.textContent = "Grok 的开场";
+      startAir();
+
+      track(plate.animate([
+        { transform: "scale(1.46)", filter: "brightness(0.78)" },
+        { transform: "scale(1.24)", filter: "brightness(1)", offset: 0.34 },
+        { transform: "scale(1)", filter: "brightness(1)" }
+      ], { duration: DURATION, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)", fill: "forwards" }));
+
+      track(iris.animate([
+        { transform: "scale(0.38)", opacity: 1 },
+        { transform: "scale(1.05)", opacity: 1, offset: 0.42 },
+        { transform: "scale(2.15)", opacity: 0 }
+      ], { duration: 3400, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" }));
+
+      track(vignette.animate([
+        { opacity: 1 },
+        { opacity: 0.72 }
+      ], { duration: DURATION, fill: "forwards", easing: "ease-out" }));
+
+      later(function () { plate.classList.add("lit"); }, 1500);
+      later(function () { lockup.classList.add("show"); }, TITLE_AT);
+      bats.forEach(launchBat);
+      pulse(4300);
+      pulse(7600);
+
+      later(function () {
+        state = "done";
+        root.classList.add("is-done");
+        replay.setAttribute("aria-hidden", "false");
+        live.textContent = "Grok 已登场";
+      }, DURATION);
+    }
+
+    replay.addEventListener("click", function () {
+      if (state === "playing") return;
+      play();
+    });
+
+    window.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        showEnd();
+        return;
+      }
+      if (event.key !== " " && event.key !== "r" && event.key !== "R") return;
+      if (event.target === replay && event.key === " ") return;
+      event.preventDefault();
+      if (state === "playing") return;
+      play();
+    });
+
+    window.addEventListener("resize", resize);
+    resize();
+    startGrain();
+
+    const still = params.get("at");
+    const img = plate.querySelector("img");
+    const ready = img.decode ? img.decode().catch(function () {}) : Promise.resolve();
+    ready.then(function () {
+      if (reduce || still === "end") showEnd();
+      else if (still === "open") showOpen();
+      else if (still === "mid") showMid();
+      else play();
+    });
+  </script>
+</body>
+</html>
