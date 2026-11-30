@@ -22,3 +22,13 @@ python3 -m http.server 8000 --bind 127.0.0.1
 浏览器打开 `http://127.0.0.1:8000`。
 
 阶段时长、进度和影像选择在 `boot/engine.js`，与页面无关，可用 `node --test boot/engine.test.js` 检查。
+
+## 覆盖 Cursor Agents Window
+
+Cursor 3.32 的 Agents Window 启动时会自己铺一层全窗遮罩。`cursor-overlay/apply.py` 把开机动画接到这层遮罩上，播完再揭开窗口。
+
+```bash
+python3 cursor-overlay/apply.py "/应用所在目录/resources/app"
+```
+
+Linux 解压后的目录是 `usr/share/cursor/resources/app`。macOS 一般是 `Cursor.app/Contents/Resources/app`。升级 Cursor 后要再跑一次。改过启动文件后，Cursor 会提示安装可能已损坏，这是校验发现文件被改过。
