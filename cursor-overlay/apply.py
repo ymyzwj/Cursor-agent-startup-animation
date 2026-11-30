@@ -49,6 +49,12 @@ def patch_html(index: Path) -> None:
     index.write_text(text, encoding="utf-8")
 
 
+def copy_film(target: Path) -> None:
+    film = HERE.parent / "assets" / "boot.mp4"
+    if film.is_file():
+        shutil.copyfile(film, target / "boot.mp4")
+
+
 def patch_workbench(app_dir: Path) -> Path:
     target = app_dir / "out" / "vs" / "code" / "electron-sandbox" / "workbench"
     html = target / "workbench.html"
@@ -56,6 +62,7 @@ def patch_workbench(app_dir: Path) -> Path:
         raise SystemExit(f"没找到 Agents Window 启动页：{html}")
     for name in ("grok-boot.js", "grok-boot.css"):
         shutil.copyfile(HERE / name, target / name)
+    copy_film(target)
     text = html.read_text(encoding="utf-8")
     if MARKER not in text:
         css = '\t\t<link rel="stylesheet" href="../../../workbench/workbench.desktop.main.css">'
@@ -89,6 +96,7 @@ def main() -> None:
         return
     for name in ("grok-boot.js", "grok-boot.css"):
         shutil.copyfile(HERE / name, target / name)
+    copy_film(target)
     patch_html(target / "index.html")
     print(f"已覆盖 {target}")
 

@@ -30,24 +30,8 @@
     stage.dataset.ready = "1";
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) stage.classList.add("boot--reduced");
-    build(stage);
     if (host) cover(host);
-    const steps = reduced
-      ? [
-          ["void", 120, ""],
-          ["mark", 160, "标记"],
-          ["name", 160, "识别"],
-          ["signal", 180, "打开会话"],
-          ["ready", 120, "就绪"],
-        ]
-      : [
-          ["void", 360, ""],
-          ["mark", 1100, "标记"],
-          ["name", 820, "识别"],
-          ["signal", 1680, null],
-          ["ready", 680, "就绪"],
-        ];
-    run(stage, host, steps, reduced);
+    playOpeningFilm(stage, host, reduced);
   }
 
   function cover(host) {
@@ -65,6 +49,77 @@
       requestAnimationFrame(hold);
     };
     requestAnimationFrame(hold);
+  }
+
+  function playOpeningFilm(stage, host, reduced) {
+    const film = document.createElement("video");
+    film.className = "boot__film";
+    film.playsInline = true;
+    film.preload = "auto";
+    film.src = "./boot.mp4";
+    let opened = false;
+    const giveUp = () => {
+      if (opened || window.__grokBootDone) return;
+      opened = true;
+      film.pause();
+      film.removeAttribute("src");
+      film.load();
+      build(stage);
+      run(stage, host, proceduralSteps(reduced), reduced);
+    };
+    film.addEventListener("error", giveUp, { once: true });
+    film.addEventListener(
+      "loadeddata",
+      () => {
+        if (opened || window.__grokBootDone) return;
+        opened = true;
+        stage.replaceChildren(film);
+        let playing = false;
+        const stop = () => reveal(host, reduced);
+        film.addEventListener("playing", () => {
+          playing = true;
+        });
+        film.addEventListener("ended", stop, { once: true });
+        stage.addEventListener("click", () => {
+          if (!playing) {
+            film.play().catch(stop);
+            return;
+          }
+          stop();
+        });
+        window.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") stop();
+        });
+        const cap = window.setTimeout(stop, 16000);
+        film.addEventListener("ended", () => window.clearTimeout(cap), { once: true });
+        const played = film.play();
+        if (played?.catch) played.catch(() => {});
+      },
+      { once: true },
+    );
+    window.setTimeout(() => {
+      if (!opened) giveUp();
+    }, 4000);
+    stage.replaceChildren(film);
+    return true;
+  }
+
+  function proceduralSteps(reduced) {
+    return reduced
+      ? [
+          ["void", 120, ""],
+          ["mark", 160, "标记"],
+          ["name", 160, "识别"],
+          ["signal", 180, "打开会话"],
+          ["ready", 120, "就绪"],
+        ]
+      : [
+          ["void", 360, ""],
+          ["mark", 1100, "标记"],
+          ["name", 820, "识别"],
+          ["signal", 1680, null],
+          ["ready", 680, "就绪"],
+        ];
   }
 
   function build(stage) {

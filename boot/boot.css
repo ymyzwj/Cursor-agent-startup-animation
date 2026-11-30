@@ -155,6 +155,47 @@ body {
   animation: rise 0.5s ease forwards;
 }
 
+.boot--film .boot__mark,
+.boot--film .boot__title,
+.boot--film .boot__role,
+.boot--film .boot__label {
+  display: none;
+}
+
+.boot--film .boot__stack {
+  width: 100%;
+  height: 100%;
+}
+
+.boot--film .boot__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+.boot--film .boot__frame video {
+  height: 100%;
+  max-height: none;
+}
+
+.boot--film .boot__track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 100%;
+  margin: 0;
+}
+
+.boot--film .boot__gesture {
+  position: absolute;
+  z-index: 4;
+  bottom: 28px;
+}
+
 .boot__frame video {
   display: block;
   width: 100%;

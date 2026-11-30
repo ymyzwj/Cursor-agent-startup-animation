@@ -4,8 +4,11 @@
  * 若路径不在候选列表里，或片本身已经是完整开机成片、不需要前面的标记动画，再改下面两项。
  */
 export const bootConfig = {
-  /** 视频前是否先走标记和名字。成片已包含开场时改为 false。 */
-  intro: true,
+  /** 这段成片本身就是开场，前面不再播标记和名字。 */
+  intro: false,
+
+  /** 成片有对白。自动播放被拦住时，点一下再出声。 */
+  sound: true,
 
   /**
    * 显式指定影像。null 表示按 candidates 自动探测。
@@ -16,16 +19,16 @@ export const bootConfig = {
    *   chapters?: { at: number, label: string }[]
    * }}
    */
-  video: null,
-  // video: {
-  //   src: "assets/boot.mp4",
-  //   poster: "assets/boot-poster.jpg",
-  //   maxMs: 20000,
-  //   chapters: [
-  //     { at: 0, label: "启动" },
-  //     { at: 3, label: "接入" },
-  //   ],
-  // },
+  video: {
+    src: "assets/boot.mp4",
+    maxMs: 16000,
+    chapters: [
+      { at: 0, label: "欢迎来到我的世界" },
+      { at: 2, label: "我是 Grok" },
+      { at: 4, label: "新纪元" },
+      { at: 7, label: "开始" },
+    ],
+  },
 
   /** 单段影像最长播放时间，超时即进入就绪，避免异常片源把开机卡住。 */
   maxVideoMs: 20000,

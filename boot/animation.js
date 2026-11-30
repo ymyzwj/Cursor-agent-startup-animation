@@ -78,7 +78,8 @@ export function createBootAnimation({ root, config, probe = probeSource, now = (
     root.hidden = false;
     root.removeAttribute("aria-hidden");
     root.setAttribute("aria-busy", "true");
-    root.classList.remove("boot--drawn", "boot--named", "boot--video", "boot--leaving", "boot--reduced");
+    root.classList.remove("boot--drawn", "boot--named", "boot--video", "boot--film", "boot--leaving", "boot--reduced");
+    videoEl.muted = config.sound !== true;
     frameEl.hidden = true;
     gestureEl.hidden = true;
     videoEl.pause();
@@ -184,6 +185,7 @@ export function createBootAnimation({ root, config, probe = probeSource, now = (
     if (id === "video") {
       frameEl.hidden = false;
       root.classList.add("boot--video");
+      if (config.intro === false) root.classList.add("boot--film");
     }
   }
 
@@ -337,7 +339,7 @@ function markup(config) {
       <p class="boot__label" data-boot-label></p>
       <button type="button" class="boot__gesture" data-boot-gesture hidden></button>
       <div class="boot__frame" data-boot-frame hidden>
-        <video data-boot-video playsinline muted preload="auto"></video>
+        <video data-boot-video playsinline preload="auto"></video>
       </div>
     </div>
   `;
@@ -349,7 +351,7 @@ function prepareVideo(video, source, signal) {
   video.src = source.src;
   video.load();
   return new Promise((resolve, reject) => {
-    const timer = window.setTimeout(() => fail(new Error("timeout")), 4000);
+    const timer = window.setTimeout(() => fail(new Error("timeout")), 8000);
     const ok = () => done(resolve);
     const bad = () => fail(new Error("decode"));
     const aborted = () => {
