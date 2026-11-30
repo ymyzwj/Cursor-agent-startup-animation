@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Grok · Cursor Agent</title>
+    <link rel="stylesheet" href="boot/boot.css" />
+  </head>
+  <body>
+    <div id="boot"></div>
+    <main id="app" class="ready" hidden>
+      <p class="ready__kicker">会话已就绪</p>
+      <button type="button" id="replay">重播开机</button>
+      <p id="media-note" class="ready__note" hidden>
+        影像轨还空着。把开机视频放到 assets/boot.mp4（或 assets/boot.webm）后再播一次，就会自动接进序列。
+      </p>
+    </main>
+    <script type="module" src="boot/main.js"></script>
+  </body>
+</html>
